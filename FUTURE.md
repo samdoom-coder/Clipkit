@@ -1,16 +1,16 @@
 # clipkit — next phase plan (0.6)
 
-**Status:** 0.5.0 shipped per-shot layout, two-pass loudness, per-clip hooks,
-and the split-screen co-visibility guard. The first two 0.6 P0s are implemented
-on `main` and unreleased: bounded soft-cut detection with face-layout
-confirmation, and identity-aware split-pair selection with track dedupe. The
-first P1 also shipped: split-screen captions move below the lower panel and
-per-shot renders switch at phrase boundaries. The P0s need real-video validation
-before a release tag.
+**Status:** 0.6.0 shipped bounded soft-cut detection with face-layout
+confirmation, identity-aware split-pair selection with track dedupe, and
+per-layout captions, on top of the 0.5.0 per-shot layout, two-pass loudness,
+per-clip hooks, and split-screen co-visibility guard. Soft cuts and captions were
+validated on TEDx-derived composites; the FO588 pair check and true two-person
+speaker validation remain owed.
 
-The core pipeline has four real-video validations: the FO588 podcast, a TEDx
-talk, a cut-heavy two-speaker film excerpt, and a 16:9 crop→split→crop
-composite. See `docs/real-video-test-0.5.md` for the last two.
+The core pipeline has real-video validations on the FO588 podcast, a TEDx talk,
+a cut-heavy two-speaker film excerpt, a 16:9 crop→split→crop composite, and the
+0.6 TEDx dissolve/caption composites. See `docs/real-video-test-0.5.md` and
+`docs/real-video-test-0.6.md`.
 
 ## 0.6 next-session checklist (read this first)
 
@@ -18,23 +18,24 @@ Run `python -m pytest -q` (123 pass) and
 `ruff check src tests evals` before changing anything. Then pick the next item
 in priority order:
 
-1. ~~**Soft-cut detection (P0).**~~ Shipped in the unreleased 0.6 work. See §1
-   for the implementation and the real-video validation still owed.
-2. ~~**Split-pair selection and track dedupe (P0).**~~ Shipped in the unreleased
-   0.6 work. See §2.
+1. ~~**Soft-cut detection (P0).**~~ Shipped in 0.6.0 and validated on a
+   real-frame dissolve composite. See §1 and
+   `docs/real-video-test-0.6.md`.
+2. ~~**Split-pair selection and track dedupe (P0).**~~ Shipped in 0.6.0. The
+   FO588 pair check is still owed. See §2.
 3. **True active speaker / diarization (P1).** 0.5.0 is conservative (blur or
    center crop when multiple separated faces cannot split); it no longer crops
    a listener by accident, but it does not follow the speaker. §3.
-4. ~~**Per-layout caption placement (P1).**~~ Shipped in the unreleased 0.6
-   work: split shots use a lower, smaller caption style, and per-shot renders
-   switch only at phrase boundaries. See §5.
+4. ~~**Per-layout caption placement (P1).**~~ Shipped in 0.6.0: split shots use
+   a lower, smaller caption style, and per-shot renders switch only at phrase
+   boundaries. See §5.
 5. **Overlay detection (P1).** Baked-in subscribe bars still land in clips. §4.
 6. **Eval labels / score calibration (P2).** The top-ten spread is still ~2.4
    points; rank is a shortlist, not a verdict. §7.
 
 Known limits to state honestly in release notes: true ASD is not implemented;
-soft cuts need OpenCV and a real-video validation pass; captions do not move per
-layout; score calibration is basic.
+the FO588 split-pair check is still owed; soft cuts need OpenCV; score
+calibration is basic.
 
 This file is the working plan for 0.6. It is intentionally concrete: each item
 has a user problem, an implementation sketch, acceptance criteria, and tests.
@@ -150,7 +151,7 @@ The original detector was hard-cut only (`scene` score ≥0.25), so a slow
 dissolve could join two layouts inside one shot and leave a panel on the wrong
 person.
 
-Implementation (unreleased 0.6):
+Implementation (0.6.0):
 
 - `softcuts.py` streams downscaled grayscale frames at 8 fps and looks for a
   *bounded* run of frame change: 0.25–1.6 s, with quiet frames on both sides.
@@ -174,8 +175,11 @@ mid-dissolve panel; a normal talking-head clip has no extra segments.
 **Validated:** on the Montana von Fliss TEDx talk, the persistent-change check
 reduced 48 candidate confirmations to 12; spot-checked cuts at 210 s, 386 s,
 and 833 s are real wide-to-close camera changes, while gesture-only events at
-523 s are rejected. **Still owed:** the 16:9 composite; synthetic `xfade`
-coverage lives in `tests/test_softcuts.py`.
+523 s are rejected. The 0.6.0 acceptance composite dissolves from a single
+TEDx shot to a two-face frame: the end of the dissolve is recorded as `4.0 s`,
+the render switches crop→split there, and no panel appears mid-dissolve. See
+`docs/real-video-test-0.6.md`; synthetic coverage lives in
+`tests/test_softcuts.py`.
 
 ---
 
@@ -185,7 +189,7 @@ coverage lives in `tests/test_softcuts.py`.
 film test, a 3-face shot picked the two most prominent men while a third face sat
 far left; duplicate tracks of one person could win.
 
-**Shipped in the unreleased 0.6 work:**
+**Shipped in 0.6.0:**
 
 - `_dedupe_tracks` collapses tracker fragments by median position and mean
   appearance descriptor; tracks without descriptors only collapse when they are
@@ -252,7 +256,7 @@ flagged; a clip can be rendered with and without a delogo pass.
 
 ---
 
-## 5. Per-layout caption style (shipped in the unreleased 0.6 work, P1)
+## 5. Per-layout caption style (shipped in 0.6.0, P1)
 
 **Problem:** the default `position_y=1450` is right for a single crop but can
 crowd the lower speaker's face in split-screen. 0.5.0 used one global caption
@@ -348,15 +352,16 @@ Still open:
 ## 10. Definition of done for 0.6
 
 - [x] A soft cut between a single and a two-shot produces two layouts without a
-  mid-dissolve panel (synthetic coverage; real-video check still owed).
+  mid-dissolve panel (TEDx-derived 16:9 dissolve composite; see
+  `docs/real-video-test-0.6.md`).
 - [x] Split-pair selection is identity-aware; duplicate tracks of one person
   never fill both panels; the sidecar records both track IDs and the score
   (unit coverage; FO588 check still owed).
 - The crop follows the active speaker on ≥90% of speech frames in a real
   two-person interview, with the 0.5.0 fallback for low confidence.
 - [x] Captions remain legible in crop and split shots without jumping
-  mid-sentence (unit + renderer wiring coverage; visual real-video check still
-  recommended).
+  mid-sentence (unit/renderer coverage plus visual check on the TEDx-derived
+  split composite).
 - Overlay flags are visible in candidates and can be delogoed.
 - All tests pass; `ruff check` is clean; CI is green.
 - `README.md`, `context.md`, `FUTURE.md`, and `docs/` describe the new behavior

@@ -4,9 +4,8 @@
 
 **Open, agent-native clip studio.** Turn long videos into captioned vertical shorts — locally, with your own AI agent doing the editorial thinking.
 
-**v0.5.0** — per-shot layout, two-pass loudness, per-clip hooks, and split-screen quality guards.
-Unreleased 0.6 work on `main`: soft-cut detection, identity-aware split pairing, and
-per-layout captions.
+**v0.6.0** — soft-cut detection, identity-aware split pairing, and per-layout captions,
+on top of the 0.5 per-shot layout, two-pass loudness, and per-clip hooks.
 
 ```bash
 clipkit init podcast.mp4
@@ -365,6 +364,8 @@ Working v1:
 - [x] contact-sheet inspection; eval CLI + seed regression set
 - [x] 123 tests, including an ffmpeg end-to-end test
 - [x] GitHub Actions CI (`ruff` + `pytest`) on every push/PR
+
+0.6 validation notes: [`docs/real-video-test-0.6.md`](docs/real-video-test-0.6.md).
 
 Next:
 

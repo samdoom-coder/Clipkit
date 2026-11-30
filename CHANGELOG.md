@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 0.6 work
+## 0.6.0 — soft cuts, identity-aware split pairing, per-layout captions
 
 - **Soft-cut detection:** a low-resolution frame-difference pass finds bounded
   dissolves/fades (0.25–1.6 s) that the hard-cut detector misses. Candidates
@@ -28,6 +28,9 @@
 - **Repo hygiene:** `examples/demo.sh` and `evals/run_seed.sh` are executable
   again (so `make demo` works), and the README clone URL is no longer a
   placeholder.
+- **Validation:** full-video TEDx pass, per-shot split-caption check, and a
+  real-frame single→two-shot dissolve acceptance. The FO588 split-pair check is
+  still owed. See `docs/real-video-test-0.6.md`.
 - Tests: 123 pass; `ruff` clean.
 
 ## 0.5.0 — per-shot layout and two-pass loudness

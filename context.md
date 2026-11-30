@@ -5,15 +5,15 @@
 | | |
 |---|---|
 | Project | `clipkit` — open, agent-native clip studio |
-| Version | `0.5.0` |
-| Baseline commit | latest on `main` (0.5.0 per-shot layout) |
+| Version | `0.6.0` |
+| Baseline commit | latest on `main` (0.6.0 soft cuts + per-layout captions) |
 | License | Apache-2.0 |
 | Repo root | `/content/clipkit` |
 | Python | 3.10+ (validated on 3.13.16) |
 | Core dependency | FFmpeg + ffprobe on `PATH` |
-| Status | Working local MVP; 115 tests passing; CI on every push/PR |
-| Release | 0.5.0 tagged; 0.6 work in progress on `main` (soft cuts, split-pair identity, per-layout captions) |
-| Next work | `FUTURE.md` §0.6 checklist (true ASD, overlays, download hardening, eval) |
+| Status | Working local MVP; 123 tests passing; CI on every push/PR |
+| Release | 0.6.0 tagged; FO588 split-pair check still owed (`docs/real-video-test-0.6.md`) |
+| Next work | `FUTURE.md` checklist (true ASD, overlays, download hardening, eval) |
 
 ---
 
@@ -101,8 +101,9 @@ The moat is **clip selection + evaluation**, not plumbing FFmpeg. Generic FFmpeg
   `docs/real-video-test-fo588.md` and `FUTURE.md`. 0.4.3 added a TEDx talk
   (single speaker, 16 min), 0.4.5 added a cut-heavy two-speaker film excerpt
   (`twoperson.clipkit/VALIDATION.md`), and 0.5.0 added a 16:9
-  crop→split→crop composite (`interview.clipkit`). See
-  `docs/real-video-test-0.5.md`.
+  crop→split→crop composite (`interview.clipkit`). 0.6.0 added TEDx-derived
+  split-caption and dissolve acceptance composites. See
+  `docs/real-video-test-0.5.md` and `docs/real-video-test-0.6.md`.
 
 ### Deliberately not built yet
 
@@ -125,9 +126,9 @@ The moat is **clip selection + evaluation**, not plumbing FFmpeg. Generic FFmpeg
 ## 3. First 10 minutes for a new agent
 
 ```bash
-cd /content/clipkit
+cd /content/Clipkit
 python -m pip install -e ".[dev,mcp]"
-python -m pytest -q                    # 115 pass, 1 skipped
+python -m pytest -q                    # 123 pass
 ruff check src tests evals             # clean
 clipkit doctor
 make demo                              # synthetic video, no model/GPU needed
@@ -741,7 +742,9 @@ editorial judgment through a bundled skill and ten MCP tools. Rumble-2-Flash
 provides local ASR, and its auxiliary CTC head provides word timings via greedy
 CTC + sequence alignment. The 0.4 slice added appearance re-ID through short
 occlusion, a 3+ face prominence policy, `clipkit eval`, and a seed regression
-set. The highest-value next step is long-term identity/manual speaker selection
-and a real 20–50 video human-labeled benchmark. Do not add LLM calls to the
-core, do not bundle GPL FFmpeg or AGPL YOLO, and do not claim a clip is good
-without inspecting the contact sheet.
+set. 0.5 added per-shot layout, two-pass loudness, and hooks; 0.6 added soft-cut
+detection, identity-aware split pairing, and per-layout captions. The
+highest-value next step is long-term identity/manual speaker selection and a
+real 20–50 video human-labeled benchmark. Do not add LLM calls to the core, do
+not bundle GPL FFmpeg or AGPL YOLO, and do not claim a clip is good without
+inspecting the contact sheet.
