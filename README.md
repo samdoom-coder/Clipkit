@@ -5,7 +5,8 @@
 **Open, agent-native clip studio.** Turn long videos into captioned vertical shorts — locally, with your own AI agent doing the editorial thinking.
 
 **v0.5.0** — per-shot layout, two-pass loudness, per-clip hooks, and split-screen quality guards.
-Unreleased 0.6 work on `main`: soft-cut detection and identity-aware split pairing.
+Unreleased 0.6 work on `main`: soft-cut detection, identity-aware split pairing, and
+per-layout captions.
 
 ```bash
 clipkit init podcast.mp4
@@ -189,6 +190,15 @@ JSON can brand it:
 value (seconds) to fade it out after the hook. The banner also works without
 word captions (`--no-captions --hook-text "Stop winging it"`).
 
+### Captions on split-screen
+
+Captions sit at `position_y` (default 1450) on crop and blur renders. Split
+shots automatically use `split_position_y` (default 1600) and `split_font_size`
+(default 72), so text clears the lower panel's face. With per-shot layout, the
+renderer picks the style at each phrase start and keeps it for the whole phrase,
+so captions never jump between words. Override both fields in a style JSON;
+`null` falls back to the crop values.
+
 Already have a transcript? Skip ASR:
 
 ```bash
@@ -347,13 +357,13 @@ Working v1:
 - [x] auto per-shot crop/split/blur with 70% split co-visibility guard
 - [x] appearance re-ID through short occlusion; identity-aware split pairing
 - [x] dynamic split panels, face-aware center crop, auditable reframe plans
-- [x] ASS karaoke captions, brand style JSON
+- [x] ASS karaoke captions, per-layout split placement, brand style JSON
 - [x] hook banner (`--hook-text`, `--hook-from-title`, `--hooks` per clip, styleable)
 - [x] containment-aware candidate dedupe + content-word diversity
 - [x] 1080×1920 render with two-pass loudness normalization
 - [x] CLI + 10-tool MCP server + agent skill
 - [x] contact-sheet inspection; eval CLI + seed regression set
-- [x] 115 tests, including an ffmpeg end-to-end test
+- [x] 123 tests, including an ffmpeg end-to-end test
 - [x] GitHub Actions CI (`ruff` + `pytest`) on every push/PR
 
 Next:

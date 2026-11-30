@@ -3,8 +3,10 @@
 **Status:** 0.5.0 shipped per-shot layout, two-pass loudness, per-clip hooks,
 and the split-screen co-visibility guard. The first two 0.6 P0s are implemented
 on `main` and unreleased: bounded soft-cut detection with face-layout
-confirmation, and identity-aware split-pair selection with track dedupe. Both
-need real-video validation before a release tag.
+confirmation, and identity-aware split-pair selection with track dedupe. The
+first P1 also shipped: split-screen captions move below the lower panel and
+per-shot renders switch at phrase boundaries. The P0s need real-video validation
+before a release tag.
 
 The core pipeline has four real-video validations: the FO588 podcast, a TEDx
 talk, a cut-heavy two-speaker film excerpt, and a 16:9 crop→split→crop
@@ -12,7 +14,7 @@ composite. See `docs/real-video-test-0.5.md` for the last two.
 
 ## 0.6 next-session checklist (read this first)
 
-Run `python -m pytest -q` (115 pass, 1 skipped) and
+Run `python -m pytest -q` (123 pass) and
 `ruff check src tests evals` before changing anything. Then pick the next item
 in priority order:
 
@@ -23,8 +25,9 @@ in priority order:
 3. **True active speaker / diarization (P1).** 0.5.0 is conservative (blur or
    center crop when multiple separated faces cannot split); it no longer crops
    a listener by accident, but it does not follow the speaker. §3.
-4. **Per-layout caption placement (P1).** One global y-position is used for crop
-   and split; the lower split panel can be tight. §5.
+4. ~~**Per-layout caption placement (P1).**~~ Shipped in the unreleased 0.6
+   work: split shots use a lower, smaller caption style, and per-shot renders
+   switch only at phrase boundaries. See §5.
 5. **Overlay detection (P1).** Baked-in subscribe bars still land in clips. §4.
 6. **Eval labels / score calibration (P2).** The top-ten spread is still ~2.4
    points; rank is a shortlist, not a verdict. §7.
@@ -247,20 +250,29 @@ flagged; a clip can be rendered with and without a delogo pass.
 
 ---
 
-## 5. Per-layout caption style (P1)
+## 5. Per-layout caption style (shipped in the unreleased 0.6 work, P1)
 
 **Problem:** the default `position_y=1450` is right for a single crop but can
-crowd the lower speaker's face in split-screen. 0.5.0 uses one global caption
-position across per-shot layout switches; it does not jump, but it cannot move
+crowd the lower speaker's face in split-screen. 0.5.0 used one global caption
+position across per-shot layout switches; it did not jump, but it could not move
 into the active panel either.
 
-**Plan:**
+**Shipped:**
 
-- Add `CaptionStyle.for_layout(layout)` or a `split` style block:
-  `position_y=1600` or `1750`, font 72–76.
-- For per-shot output, either keep one position for the whole file (current) or
-  switch only at shot boundaries with a short fade; never mid-sentence.
-- Add tests for the ASS position in crop vs split vs dynamic.
+- `CaptionStyle.for_layout(layout)` applies `split_position_y` (default 1600)
+  and `split_font_size` (default 72) to split shots. Setting either field to
+  `null` in a style JSON falls back to the crop values, so older styles keep
+  working.
+- Per-shot renders resolve the layout at each phrase start and keep that style
+  for the whole phrase. Captions therefore switch at a phrase boundary, never
+  between words, and stay clear of the lower panel.
+- `build_ass`/`write_ass` accept a whole-clip `layout` or clip-relative
+  `layout_ranges`; the renderer passes the plan it actually used.
+- Tests: split vs crop positions, style overrides, per-shot switching, and a
+  phrase that crosses a shot boundary.
+
+**Still open:** optional per-layout font family and a short fade at the switch;
+not needed for legibility, but a polish item.
 
 ---
 
@@ -340,7 +352,9 @@ Still open:
   (unit coverage; FO588 check still owed).
 - The crop follows the active speaker on ≥90% of speech frames in a real
   two-person interview, with the 0.5.0 fallback for low confidence.
-- Captions remain legible in crop and split shots without jumping mid-sentence.
+- [x] Captions remain legible in crop and split shots without jumping
+  mid-sentence (unit + renderer wiring coverage; visual real-video check still
+  recommended).
 - Overlay flags are visible in candidates and can be delogoed.
 - All tests pass; `ruff check` is clean; CI is green.
 - `README.md`, `context.md`, `FUTURE.md`, and `docs/` describe the new behavior

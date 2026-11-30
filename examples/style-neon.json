@@ -7,6 +7,8 @@
   "outline_width": 7,
   "shadow": 4,
   "position_y": 1430,
+  "split_position_y": 1600,
+  "split_font_size": 72,
   "max_words": 3,
   "max_chars": 20,
   "uppercase": true,

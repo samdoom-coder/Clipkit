@@ -147,8 +147,9 @@ Open the contact sheet. Check:
 - For split-screen: is each speaker in their own panel, and are both faces
   visible for the whole clip? If the layout flips or a panel drifts, read the
   `.reframe.json` sidecar.
-- Are captions readable and inside the safe area? In split-screen they sit over
-  the lower panel by design.
+- Are captions readable and inside the safe area? Split-screen uses a lower,
+  smaller caption style (`split_position_y=1600`, `split_font_size=72`) so the
+  lower panel's face stays clear.
 - Is the first frame a strong hook (not a mid-blink, not a slide title)?
 - Is the clip starting/ending mid-sentence?
 
@@ -201,7 +202,9 @@ slides, and gameplay where a hard crop would destroy context.
 
 Default: Montserrat ExtraBold, 82px, white with a bright green active word
 (`#00FF66`), heavy black outline, positioned at y=1450 on a 1080×1920 canvas.
-The active word pops 112% and settles back.
+The active word pops 112% and settles back. Split-screen automatically switches
+to 72px at y=1600 so captions clear the lower panel's face; per-shot renders
+keep one style per phrase, so captions never jump between words.
 
 Override with a JSON file:
 
@@ -214,6 +217,8 @@ Override with a JSON file:
   "outline": "#000000",
   "outline_width": 6,
   "position_y": 1450,
+  "split_position_y": 1600,
+  "split_font_size": 72,
   "max_words": 3,
   "max_chars": 22,
   "uppercase": true,

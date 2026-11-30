@@ -12,8 +12,8 @@
 | Python | 3.10+ (validated on 3.13.16) |
 | Core dependency | FFmpeg + ffprobe on `PATH` |
 | Status | Working local MVP; 115 tests passing; CI on every push/PR |
-| Release | 0.5.0 tagged; 0.6 work in progress on `main` (soft cuts, split-pair identity) |
-| Next work | `FUTURE.md` §0.6 checklist (true ASD, per-layout captions, overlays, eval) |
+| Release | 0.5.0 tagged; 0.6 work in progress on `main` (soft cuts, split-pair identity, per-layout captions) |
+| Next work | `FUTURE.md` §0.6 checklist (true ASD, overlays, download hardening, eval) |
 
 ---
 
@@ -78,6 +78,9 @@ The moat is **clip selection + evaluation**, not plumbing FFmpeg. Generic FFmpeg
 - Seed regression labels in `evals/seed_labels.json`.
 - Per-shot layout: crop/split/blur decided per shot, rendered as segments,
   concatenated, then captioned and muxed in one final pass.
+- Per-layout captions: split shots use `split_position_y=1600` and
+  `split_font_size=72`; per-shot renders keep one style per phrase so captions
+  switch at phrase boundaries, never between words.
 - Two-pass loudness normalization (targets `loudnorm -14 LUFS`) and faststart.
 - Hook banner (top-of-frame, styleable, `--hook-text` / `--hook-from-title`
   / `--hooks hooks.json` for a different hook per clip).
@@ -92,7 +95,7 @@ The moat is **clip selection + evaluation**, not plumbing FFmpeg. Generic FFmpeg
 - Contact-sheet inspection for visual QA.
 - Blur and split fills are heavily blurred and darkened so a 16:9 close-up
   cannot leave a recognisable half-face beside a 9:16 panel/foreground.
-- Dockerfile, Makefile, examples, synthetic demo, 115 tests, GitHub Actions CI.
+- Dockerfile, Makefile, examples, synthetic demo, 123 tests, GitHub Actions CI.
 - 0.4.1 was validated on a real 10-minute FO588 episode at 1920×1080; see
   `docs/real-video-test-fo588.md` and `FUTURE.md`. 0.4.3 added a TEDx talk
   (single speaker, 16 min), 0.4.5 added a cut-heavy two-speaker film excerpt
@@ -219,7 +222,7 @@ The workspace is the database. No Postgres, Redis, or server is required for loc
 | `src/clipkit/skill.py` | Locate/install SKILL.md |
 | `src/clipkit/assets/fonts/` | Montserrat ExtraBold + OFL license |
 | `src/clipkit/assets/models/` | YuNet ONNX + MIT license |
-| `tests/` | 115 tests, including FFmpeg split/dynamic-crop end-to-end tests |
+| `tests/` | 123 tests, including FFmpeg split/dynamic-crop end-to-end tests |
 | `evals/` | Labeling protocol, metrics, harness |
 | `examples/` | Demo script, MCP config, caption style |
 | `Dockerfile`, `Makefile` | Reproducible install/test/demo |
@@ -374,6 +377,12 @@ back-references, very slow/fast pacing, >55s, <18s.
 
 - `CaptionStyle` defaults: Montserrat ExtraBold 82px, white, green active word
   `#00FF66`, outline 6, shadow 3, y=1450 on 1080×1920, max 3 words / 22 chars.
+- Split layout uses `split_position_y=1600` and `split_font_size=72` via
+  `for_layout("split")`. A style JSON can override either; `null` falls back to
+  the crop values.
+- `build_ass` accepts a whole-clip `layout` or clip-relative `layout_ranges`.
+  Per-shot renders pick the layout at each phrase start and keep it for the
+  phrase, so the position switches only at phrase boundaries.
 - ASS colours are `&HAABBGGRR`; `hex_to_ass` handles the swap.
 - Each phrase emits one Dialogue per active word, spanning word start → next
   word start, with a pop transform:
@@ -495,14 +504,17 @@ labels.
 ## 11. Testing and verification
 
 ```bash
-python -m pytest -q        # 115 pass, 1 skipped
+python -m pytest -q        # 123 pass
 ruff check src tests evals # clean
 ```
 
 Coverage highlights:
 
 - `test_align.py`: CTC Viterbi, greedy CTC words, insertion interpolation.
-- `test_captions.py`: ASS colors, times, escaping, font copy.
+- `test_captions.py`: ASS colors, times, escaping, font copy, split vs crop
+  caption placement, per-shot switching, no mid-phrase jump.
+- `test_caption_layout.py`: renderer passes the actual split / per-shot layout
+  to the ASS track.
 - `test_candidates.py`: scoring, NMS, boundary non-bleed.
 - `test_media.py`: crop geometry (1920×1080 → 608×1080 at x=656) and the
   dark blur/split fill regression.

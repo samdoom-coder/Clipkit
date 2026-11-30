@@ -26,6 +26,7 @@ from clipkit.models import (
     MediaInfo,
     RenderOptions,
     Transcript,
+    Word,
 )
 from clipkit.reframe import ReframePlan, plan_reframe
 from clipkit.util import file_sha256, now_iso, read_json
@@ -382,6 +383,37 @@ def _store_shot_plan(ws: Workspace, clip_name: str, decisions: list[ShotLayout])
     )
 
 
+def _write_caption_track(
+    ws: Workspace,
+    clip_name: str,
+    *,
+    words: list[Word],
+    candidate: Candidate,
+    style: CaptionStyle,
+    hook_text: str | None,
+    captions: bool,
+    layout: str | None = None,
+    layout_ranges: list[tuple[float, float, str]] | None = None,
+) -> Path | None:
+    """Write the clip ASS, using the split style where the layout needs it."""
+    if not captions and not hook_text:
+        return None
+    ensure_caption_font(ws.clips_dir)
+    ass_path = ws.clips_dir / f"{clip_name}.ass"
+    write_ass(
+        ass_path,
+        words,
+        clip_start=candidate.start,
+        clip_end=candidate.end,
+        style=style,
+        hook_text=hook_text,
+        captions=captions,
+        layout=layout,
+        layout_ranges=layout_ranges,
+    )
+    return ass_path
+
+
 def _render_shot_layout(
     ws: Workspace,
     candidate: Candidate,
@@ -513,22 +545,9 @@ def render_candidates(
                 results.append(existing)
                 continue
 
-            hook_text = None
+            hook_text = _resolve_hook(candidate, options)
+            clip_words = transcript.words_between(candidate.start, candidate.end)
             ass_path: Path | None = None
-            if options.captions or options.hook_text or options.hook_from_title or options.hooks:
-                hook_text = _resolve_hook(candidate, options)
-                if options.captions or hook_text:
-                    ensure_caption_font(ws.clips_dir)
-                    ass_path = ws.clips_dir / f"{clip_name}.ass"
-                    write_ass(
-                        ass_path,
-                        transcript.words_between(candidate.start, candidate.end),
-                        clip_start=candidate.start,
-                        clip_end=candidate.end,
-                        style=style,
-                        hook_text=hook_text,
-                        captions=options.captions,
-                    )
 
             center_x = options.crop_center_x
             panels = None
@@ -595,6 +614,22 @@ def render_candidates(
                     print(f"[render] face tracking unavailable: {exc}", file=sys.stderr)
                     render_layout = "crop" if options.layout != "blur" else "blur"
 
+            ass_path = _write_caption_track(
+                ws,
+                clip_name,
+                words=clip_words,
+                candidate=candidate,
+                style=style,
+                hook_text=hook_text,
+                captions=options.captions,
+                layout=None if per_shot else render_layout,
+                layout_ranges=(
+                    [(decision.start, decision.end, decision.layout) for decision in shot_decisions]
+                    if per_shot
+                    else None
+                ),
+            )
+
             if per_shot:
                 try:
                     _render_shot_layout(
@@ -608,6 +643,16 @@ def render_candidates(
                     )
                     render_layout = "crop"
                     per_shot = False
+                    ass_path = _write_caption_track(
+                        ws,
+                        clip_name,
+                        words=clip_words,
+                        candidate=candidate,
+                        style=style,
+                        hook_text=hook_text,
+                        captions=options.captions,
+                        layout=render_layout,
+                    )
             if not per_shot:
                 _render_single_clip(
                     ws,

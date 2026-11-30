@@ -17,10 +17,16 @@
   combination is scored by `separation × pair_coverage × min(prominence)` behind
   the existing 70% co-visibility, 2 s overlap, and 18% separation gates. The
   reframe sidecar records `pair_track_ids` and `pair_score`.
+- **Per-layout captions:** split-screen now moves captions to
+  `split_position_y` (default 1600) and `split_font_size` (default 72) so they
+  clear the lower panel's face. Per-shot renders pick the layout at each phrase
+  start and keep it for that phrase, so a caption never jumps mid-sentence.
+  Both fields can be overridden from a style JSON; `null` falls back to the
+  crop values (1450 / 82).
 - **Repo hygiene:** `examples/demo.sh` and `evals/run_seed.sh` are executable
   again (so `make demo` works), and the README clone URL is no longer a
   placeholder.
-- Tests: 115 pass, 1 skipped; `ruff` clean.
+- Tests: 123 pass; `ruff` clean.
 
 ## 0.5.0 — per-shot layout and two-pass loudness
 

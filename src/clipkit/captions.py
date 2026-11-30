@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import shutil
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from clipkit.models import Word
@@ -20,6 +20,12 @@ class CaptionStyle:
     outline_width: int = 6
     shadow: int = 3
     position_y: int = 1450
+    # Split-screen stacks two 9:16 panels, so the lower panel's face occupies the
+    # area a single-crop caption sits over. Move captions below the face and
+    # shrink them slightly; ``None`` keeps the crop values. A whole-clip split
+    # and each split shot use this block automatically.
+    split_position_y: int | None = 1600
+    split_font_size: int | None = 72
     max_words: int = 3
     max_chars: int = 22
     uppercase: bool = True
@@ -47,6 +53,22 @@ class CaptionStyle:
             return cls()
         allowed = {f for f in cls.__dataclass_fields__}  # type: ignore[attr-defined]
         return cls(**{key: value for key, value in data.items() if key in allowed})
+
+    def for_layout(self, layout: str | None) -> CaptionStyle:
+        """Return the style used when captions are burnt over ``layout``.
+
+        Only split-screen differs today; a missing split override falls back to
+        the crop values so an older style JSON keeps working.
+        """
+        if layout != "split":
+            return self
+        return replace(
+            self,
+            font_size=self.split_font_size if self.split_font_size is not None else self.font_size,
+            position_y=(
+                self.split_position_y if self.split_position_y is not None else self.position_y
+            ),
+        )
 
 
 def bundled_font_dir() -> Path | None:
@@ -216,6 +238,17 @@ def _hook_event(hook_text: str | None, style: CaptionStyle, duration: float) -> 
     return style_line, dialogue
 
 
+def _layout_at(layout_ranges: list[tuple[float, float, str]], at: float) -> str | None:
+    """Resolve a clip-relative time to the layout of the shot covering it."""
+    chosen: str | None = None
+    for start, end, layout in sorted(layout_ranges):
+        if start <= at < end:
+            return layout
+        if at >= end:
+            chosen = layout
+    return chosen
+
+
 def build_ass(
     words: list[Word],
     *,
@@ -224,6 +257,8 @@ def build_ass(
     style: CaptionStyle | None = None,
     hook_text: str | None = None,
     captions: bool = True,
+    layout: str | None = None,
+    layout_ranges: list[tuple[float, float, str]] | None = None,
 ) -> str:
     style = style or CaptionStyle()
     primary = hex_to_ass(style.primary)
@@ -256,7 +291,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         return header + "\n".join(lines) + "\n"
     phrases = group_words(words, clip_start=clip_start, clip_end=clip_end, style=style)
     for phrase in phrases:
-        font_size = _fit_size(phrase, style)
+        # Pick the layout at the phrase start and keep it for the whole phrase:
+        # a position switch between words of the same phrase looks like a jump.
+        phrase_layout = (
+            _layout_at(layout_ranges, phrase.start - clip_start)
+            if layout_ranges
+            else layout
+        )
+        phrase_style = style.for_layout(phrase_layout)
+        font_size = _fit_size(phrase, phrase_style)
         for index, word in enumerate(phrase.words):
             start = max(clip_start, word.start)
             if index + 1 < len(phrase.words):
@@ -268,7 +311,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             end = min(end, clip_end)
             if end <= start:
                 continue
-            text = _phrase_event_text(phrase, index, style, font_size)
+            text = _phrase_event_text(phrase, index, phrase_style, font_size)
             lines.append(
                 f"Dialogue: 0,{format_ass_time(start - clip_start)},{format_ass_time(end - clip_start)},"
                 f"Default,,0,0,0,,{text}"
@@ -288,6 +331,8 @@ def write_ass(
     style: CaptionStyle | None = None,
     hook_text: str | None = None,
     captions: bool = True,
+    layout: str | None = None,
+    layout_ranges: list[tuple[float, float, str]] | None = None,
 ) -> Path:
     atomic_write_text(
         path,
@@ -298,6 +343,8 @@ def write_ass(
             style=style,
             hook_text=hook_text,
             captions=captions,
+            layout=layout,
+            layout_ranges=layout_ranges,
         ),
     )
     return path
