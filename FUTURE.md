@@ -163,9 +163,11 @@ Implementation (unreleased 0.6):
   sampling faces for a layout change (face count, centre shift ≥15% of width,
   or face-height ratio ≥1.5). Without OpenCV, soft cuts are skipped rather than
   guessed at.
-- Confirmed times are stored as `soft_cuts` in `features.json`; `render` merges
-  them with `scene_changes` for per-shot boundaries and track-gallery resets.
-  The features cache key includes a soft-cut version.
+- Confirmed times mark the end of the transition and are stored as `soft_cuts`
+  in `features.json`; `render` merges them with `scene_changes` for per-shot
+  boundaries and track-gallery resets. The end (not the midpoint) is used so a
+  split panel cannot appear while the dissolve is still half mixed. The features
+  cache key includes a soft-cut version.
 
 **Acceptance:** a single→two-shot dissolve produces two layouts, with no
 mid-dissolve panel; a normal talking-head clip has no extra segments.

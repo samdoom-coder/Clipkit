@@ -383,8 +383,9 @@ def detect_soft_cuts(
 ) -> list[float]:
     """Return confirmed soft-cut times, separate from `hard_cuts`.
 
-    Best-effort: a probe/decoder failure or missing OpenCV yields an empty list
-    so features and rendering still complete.
+    Each time marks the end of the transition, which is where the per-shot
+    renderer should switch layouts. Best-effort: a probe/decoder failure or
+    missing OpenCV yields an empty list so features and rendering still complete.
     """
     if duration <= 2 * CONFIRM_SKIP_SECONDS or width <= 0 or height <= 0:
         return []
@@ -415,7 +416,11 @@ def detect_soft_cuts(
         except (ClipkitError, DependencyError):
             return []
         if changed:
-            confirmed.append(run.midpoint)
+            # Record the end of the transition, not its midpoint. The renderer
+            # cuts shots here, so a split panel would otherwise appear while the
+            # dissolve is still half mixed. The midpoint remains the probe point
+            # for the persistent-change and layout checks above.
+            confirmed.append(run.end)
     return _merge_close(confirmed)
 
 

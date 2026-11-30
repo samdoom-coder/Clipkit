@@ -10,8 +10,10 @@
   persistent-change check cut a real 16-minute TEDx talk from 48 candidate
   confirmations to 12 real camera cuts. Confirmed cuts land in `features.json`
   as `soft_cuts` and feed per-shot layout and track-gallery resets alongside
-  `scene_changes`. Confirmation requires the `faces` extra; without OpenCV,
-  soft cuts are skipped and hard cuts still work.
+  `scene_changes`. The stored time is the end of the transition, so per-shot
+  rendering switches after the dissolve instead of showing a half-mixed panel.
+  Confirmation requires the `faces` extra; without OpenCV, soft cuts are skipped
+  and hard cuts still work.
 - **Identity-aware split pairing:** `eligible[:2]` is gone. Tracks are
   deduplicated by median position and appearance before pairing, and every
   combination is scored by `separation × pair_coverage × min(prominence)` behind

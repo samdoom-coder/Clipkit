@@ -89,7 +89,8 @@ The moat is **clip selection + evaluation**, not plumbing FFmpeg. Generic FFmpeg
   0.25) plus confirmed soft cuts (dissolves/fades).
 - Soft-cut confirmation compares frames one second either side (a real cut
   leaves a different picture; a gesture returns) and then checks face layout.
-  It requires OpenCV; without the `faces` extra, only hard cuts run.
+  The stored time is the end of the transition, so the layout switch never lands
+  mid-dissolve. It requires OpenCV; without the `faces` extra, only hard cuts run.
 - Containment-aware candidate dedupe + content-word diversity pass.
 - CLI with 13 subcommands, 10-tool MCP server, bundled skill, eval harness.
 - Contact-sheet inspection for visual QA.

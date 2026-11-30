@@ -140,7 +140,9 @@ def test_detect_soft_cuts_requires_confirmation(monkeypatch):
         Path("/tmp/source.mp4"), hard_cuts=[], duration=10.0, width=1920, height=1080
     )
     assert len(cuts) == 1
-    assert 2.4 <= cuts[0] <= 2.7
+    # The stored time is the end of the activity run, so per-shot rendering
+    # switches after the dissolve instead of showing a half-mixed panel.
+    assert cuts[0] == 3.0
 
 
 def test_detect_soft_cuts_rejects_gesture_only_change(monkeypatch):
