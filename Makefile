@@ -13,7 +13,7 @@ lint:
 	ruff check src tests evals
 
 demo:
-	./examples/demo.sh ./demo.clipkit
+	bash examples/demo.sh ./demo.clipkit
 
 build:
 	python -m pip wheel . --no-deps -w dist

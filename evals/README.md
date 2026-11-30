@@ -40,7 +40,7 @@ It is deliberately easy: it proves candidate generation, boundaries, and the
 harness still work after a refactor. It is **not** a quality benchmark.
 
 ```bash
-./evals/run_seed.sh /tmp/clipkit-seed.clipkit
+bash evals/run_seed.sh /tmp/clipkit-seed.clipkit
 ```
 
 A real benchmark needs 20–50 videos the user owns, blind human labels, and

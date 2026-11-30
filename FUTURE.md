@@ -1,9 +1,8 @@
 # clipkit — next phase plan (0.6)
 
-**Status:** 0.6.0 shipped bounded soft-cut detection with face-layout
-confirmation, identity-aware split-pair selection with track dedupe, and
-per-layout captions, on top of the 0.5.0 per-shot layout, two-pass loudness,
-per-clip hooks, and split-screen co-visibility guard. Soft cuts and captions were
+**Status:** 0.6.1 shipped the manual split-pair override on top of 0.6.0's
+bounded soft-cut detection, identity-aware split-pair selection with track
+dedupe, and per-layout captions. Soft cuts, captions, and manual pairing were
 validated on TEDx-derived composites; the FO588 pair check and true two-person
 speaker validation remain owed.
 
@@ -201,7 +200,7 @@ far left; duplicate tracks of one person could win.
   the 0.5.0 fallback (blur on 16:9, crop on ultra-wide) stays, with a diagnostic
   note (separation, coverage, or duration).
 - `ReframePlan` now records `pair_track_ids` and `pair_score`.
-- Manual override (shipped after 0.6.0): `render` / `auto` accept
+- Manual override (shipped in 0.6.1): `render` / `auto` accept
   `--pair LEFT_ID,RIGHT_ID`, and the MCP `clipkit_render` tool accepts
   `panel_pair="7,8"`. The pair is validated against a whole-clip reframe
   sidecar's track ids, forces a whole-clip split, disables per-shot layout, and still records

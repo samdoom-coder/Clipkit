@@ -5,14 +5,14 @@
 | | |
 |---|---|
 | Project | `clipkit` — open, agent-native clip studio |
-| Version | `0.6.0` |
-| Baseline commit | latest on `main` (0.6.0 soft cuts + per-layout captions) |
+| Version | `0.6.1` |
+| Baseline commit | latest on `main` (0.6.1 manual split pair) |
 | License | Apache-2.0 |
 | Repo root | `/content/clipkit` |
 | Python | 3.10+ (validated on 3.13.16) |
 | Core dependency | FFmpeg + ffprobe on `PATH` |
 | Status | Working local MVP; 132 tests passing; CI on every push/PR |
-| Release | 0.6.0 tagged; FO588 split-pair check still owed (`docs/real-video-test-0.6.md`) |
+| Release | 0.6.1 tagged; FO588 split-pair check still owed (`docs/real-video-test-0.6.md`) |
 | Next work | `FUTURE.md` checklist (true ASD, overlays, download hardening, eval) |
 
 ---

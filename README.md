@@ -4,8 +4,9 @@
 
 **Open, agent-native clip studio.** Turn long videos into captioned vertical shorts — locally, with your own AI agent doing the editorial thinking.
 
-**v0.6.0** — soft-cut detection, identity-aware split pairing, and per-layout captions,
-on top of the 0.5 per-shot layout, two-pass loudness, and per-clip hooks.
+**v0.6.1** — manual split-pair override, soft-cut detection, identity-aware split
+pairing, and per-layout captions, on top of the 0.5 per-shot layout, two-pass
+loudness, and per-clip hooks.
 
 ```bash
 clipkit init podcast.mp4

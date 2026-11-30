@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — post-0.6
+## 0.6.1 — manual split-pair override
 
 - **Manual split-pair override:** `clipkit render` / `clipkit auto` accept
   `--pair LEFT_ID,RIGHT_ID`, and the MCP `clipkit_render` tool accepts
@@ -9,9 +9,13 @@
   exactly that pair, disables per-shot layout, and records the pair score plus
   any automatic gates it bypassed. Unknown ids fail with the available track
   ids instead of silently cropping.
-- **Validation:** on the TEDx-derived two-face composite, `--pair 0,1` forced
-  the split and recorded `pair_track_ids: [0, 1]`; `--pair 0,999` failed with
-  the available ids. See `FUTURE.md` §2.
+- **Validation:** on a 7.3 s two-face excerpt from the TEDx composite, the
+  automatic pair gate rejected the best pair at 58% co-visibility. `--pair 6,7`
+  forced the split, recorded pair IDs `[7, 6]`, rendered 1080×1920 with the
+  split caption position, and `--pair 0,999` failed with the available ids.
+- **Repo hygiene:** `make demo` and the seed evaluator invoke their shell
+  scripts through `bash`, so they work even when Git does not preserve the
+  executable bit (the mode conflict seen after a GitHub web/zip upload).
 - Tests: 132 pass; `ruff` clean.
 
 ## 0.6.0 — soft cuts, identity-aware split pairing, per-layout captions

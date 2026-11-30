@@ -1,4 +1,4 @@
-# Real-video validation — 0.6.0
+# Real-video validation — 0.6.0–0.6.1
 
 Primary source: *How to be confident (even if you're not)*, Montana von Fliss,
 TEDxBellevueWomen. 1920×1080, 24 fps, 16:07, local file. The full-video pass used
@@ -53,6 +53,19 @@ This test exposed a real defect: `detect_soft_cuts` stored the activity-run
 midpoint, so the layout switch landed halfway through the dissolve and a split
 panel showed a half-mixed frame. Commit `93962fe` stores the run end instead and
 bumps the features cache key.
+
+## Manual pair check (0.6.1)
+
+A 7.3 s two-face excerpt from the composite (source 15–23 s) is the first case
+where the automatic pair gate rejected the best pair: the two tracks were
+co-visible for 58%, below the 70% floor, so auto layout produced a single crop.
+
+`render --pair 6,7` forced the split with the ids from the whole-clip tracking
+pass. The sidecar recorded `pair_track_ids: [7, 6]`, 960 px separation, 58%
+co-visibility, and a note that the manual pair bypassed the automatic gate. The
+output is 1080×1920 with the hook “Two speakers, one frame”, and all 23 caption
+events use the split position (`y=1600`, 72 px). `--pair 0,999` failed with the
+available ids `4, 5, 6, 7`, as intended.
 
 ## Remaining validation
 

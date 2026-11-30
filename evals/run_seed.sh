@@ -6,6 +6,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="${1:-/tmp/clipkit-seed.clipkit}"
 
-"$ROOT/examples/demo.sh" "$WORK"
+bash "$ROOT/examples/demo.sh" "$WORK"
 cd "$ROOT"
 clipkit eval -w "$WORK" --labels "$ROOT/evals/seed_labels.json"
