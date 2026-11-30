@@ -228,3 +228,6 @@ class RenderOptions(BaseModel):
     # clip. This is what keeps a cut-heavy clip from holding one layout across
     # a single and a two-shot.
     per_shot_layout: bool = True
+    # Explicit track ids from the reframe sidecar. This forces a whole-clip
+    # split with that pair and bypasses the automatic selection gates.
+    panel_pair: tuple[int, int] | None = None

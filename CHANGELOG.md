@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — post-0.6
+
+- **Manual split-pair override:** `clipkit render` / `clipkit auto` accept
+  `--pair LEFT_ID,RIGHT_ID`, and the MCP `clipkit_render` tool accepts
+  `panel_pair="7,8"`. The ids come from a whole-clip
+  `clips/clip_00N.reframe.json`; the render forces a whole-clip split with
+  exactly that pair, disables per-shot
+  layout, and records the pair score plus any automatic gates it bypassed.
+  Unknown ids fail with the available track ids instead of silently cropping.
+- Tests: 132 pass; `ruff` clean.
+
 ## 0.6.0 — soft cuts, identity-aware split pairing, per-layout captions
 
 - **Soft-cut detection:** a low-resolution frame-difference pass finds bounded

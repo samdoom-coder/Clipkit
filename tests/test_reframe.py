@@ -187,6 +187,55 @@ def test_plan_reframe_selects_split_for_two_persistent_separated_faces(monkeypat
     assert plan.panel_paths[0] and plan.panel_paths[1]
 
 
+def _fake_track(track_id: int, *, start: int, end: int, x: float) -> Track:
+    return Track(
+        id=track_id,
+        boxes=[(index / 4.0, _box(x)) for index in range(start, end)],
+    )
+
+
+def test_plan_reframe_manual_pair_overrides_automatic_selection(monkeypatch):
+    tracks = [
+        _fake_track(3, start=0, end=40, x=300),
+        _fake_track(7, start=0, end=40, x=900),
+        # Only co-visible for the last second: automatic gates reject this pair.
+        _fake_track(9, start=36, end=40, x=1500),
+    ]
+    monkeypatch.setattr("clipkit.reframe.sample_faces", lambda *a, **k: [])
+    monkeypatch.setattr("clipkit.reframe.associate_tracks", lambda *a, **k: tracks)
+    plan = plan_reframe(
+        Path("/tmp/source.mp4"),
+        start=0,
+        duration=10,
+        media=_media(),
+        layout="auto",
+        panel_pair=(9, 3),
+    )
+    assert plan.layout == "split"
+    assert plan.pair_track_ids == [3, 9]
+    assert plan.notes[0] == "manual pair override; selected tracks 9+3"
+    assert any("below the automatic" in note for note in plan.notes)
+    assert len(plan.panel_boxes) == 2
+    assert plan.panel_paths[0] and plan.panel_paths[1]
+
+
+def test_plan_reframe_manual_pair_rejects_unknown_track(monkeypatch):
+    tracks = [
+        _fake_track(3, start=0, end=40, x=300),
+        _fake_track(7, start=0, end=40, x=1500),
+    ]
+    monkeypatch.setattr("clipkit.reframe.sample_faces", lambda *a, **k: [])
+    monkeypatch.setattr("clipkit.reframe.associate_tracks", lambda *a, **k: tracks)
+    with pytest.raises(ValueError, match="not found"):
+        plan_reframe(
+            Path("/tmp/source.mp4"),
+            start=0,
+            duration=10,
+            media=_media(),
+            panel_pair=(3, 999),
+        )
+
+
 def test_plan_reframe_falls_back_to_single_for_one_face(monkeypatch):
     samples = [(i / 4.0, [_box(500 + i)]) for i in range(40)]
     monkeypatch.setattr("clipkit.reframe.sample_faces", lambda *a, **k: samples)

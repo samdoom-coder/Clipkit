@@ -11,7 +11,7 @@
 | Repo root | `/content/clipkit` |
 | Python | 3.10+ (validated on 3.13.16) |
 | Core dependency | FFmpeg + ffprobe on `PATH` |
-| Status | Working local MVP; 123 tests passing; CI on every push/PR |
+| Status | Working local MVP; 132 tests passing; CI on every push/PR |
 | Release | 0.6.0 tagged; FO588 split-pair check still owed (`docs/real-video-test-0.6.md`) |
 | Next work | `FUTURE.md` checklist (true ASD, overlays, download hardening, eval) |
 
@@ -74,6 +74,9 @@ The moat is **clip selection + evaluation**, not plumbing FFmpeg. Generic FFmpeg
 - Dynamic split panels: each panel gets its own tracked `sendcmd` crop path.
 - Auditable reframe sidecar: `clips/clip_00N.reframe.json` with tracks, panels,
   panel paths, crop path, layout decision, and notes.
+- Manual split pair: `--pair LEFT_ID,RIGHT_ID` / MCP `panel_pair` forces a
+  whole-clip split from a whole-clip sidecar's ids, bypasses automatic pair
+  gates, and disables per-shot layout. Unknown ids fail with the available ids.
 - `clipkit eval` + `clipkit_eval` MCP tool for precision@k / coverage recall.
 - Seed regression labels in `evals/seed_labels.json`.
 - Per-shot layout: crop/split/blur decided per shot, rendered as segments,
@@ -96,7 +99,7 @@ The moat is **clip selection + evaluation**, not plumbing FFmpeg. Generic FFmpeg
 - Contact-sheet inspection for visual QA.
 - Blur and split fills are heavily blurred and darkened so a 16:9 close-up
   cannot leave a recognisable half-face beside a 9:16 panel/foreground.
-- Dockerfile, Makefile, examples, synthetic demo, 123 tests, GitHub Actions CI.
+- Dockerfile, Makefile, examples, synthetic demo, 132 tests, GitHub Actions CI.
 - 0.4.1 was validated on a real 10-minute FO588 episode at 1920×1080; see
   `docs/real-video-test-fo588.md` and `FUTURE.md`. 0.4.3 added a TEDx talk
   (single speaker, 16 min), 0.4.5 added a cut-heavy two-speaker film excerpt
@@ -128,7 +131,7 @@ The moat is **clip selection + evaluation**, not plumbing FFmpeg. Generic FFmpeg
 ```bash
 cd /content/Clipkit
 python -m pip install -e ".[dev,mcp]"
-python -m pytest -q                    # 123 pass
+python -m pytest -q                    # 132 pass
 ruff check src tests evals             # clean
 clipkit doctor
 make demo                              # synthetic video, no model/GPU needed
@@ -224,7 +227,7 @@ The workspace is the database. No Postgres, Redis, or server is required for loc
 | `src/clipkit/skill.py` | Locate/install SKILL.md |
 | `src/clipkit/assets/fonts/` | Montserrat ExtraBold + OFL license |
 | `src/clipkit/assets/models/` | YuNet ONNX + MIT license |
-| `tests/` | 123 tests, including FFmpeg split/dynamic-crop end-to-end tests |
+| `tests/` | 132 tests, including FFmpeg split/dynamic-crop end-to-end tests |
 | `evals/` | Labeling protocol, metrics, harness |
 | `examples/` | Demo script, MCP config, caption style |
 | `Dockerfile`, `Makefile` | Reproducible install/test/demo |
@@ -506,7 +509,7 @@ labels.
 ## 11. Testing and verification
 
 ```bash
-python -m pytest -q        # 123 pass
+python -m pytest -q        # 132 pass
 ruff check src tests evals # clean
 ```
 
@@ -516,15 +519,15 @@ Coverage highlights:
 - `test_captions.py`: ASS colors, times, escaping, font copy, split vs crop
   caption placement, per-shot switching, no mid-phrase jump.
 - `test_caption_layout.py`: renderer passes the actual split / per-shot layout
-  to the ASS track.
+  to the ASS track and forwards a manual `panel_pair` while disabling per-shot.
 - `test_candidates.py`: scoring, NMS, boundary non-bleed.
 - `test_media.py`: crop geometry (1920×1080 → 608×1080 at x=656) and the
   dark blur/split fill regression.
 - `test_reframe.py`: Kalman/IoU association, two-track split, one-face single,
   sequential-speaker non-split, 3+ face identity dedupe, every-pair scoring,
-  sidecar pair IDs/score, re-ID through occlusion, appearance mismatch,
-  scene-cut gallery clear, hysteresis, scene-cut jump, clamped crop path,
-  empty scene, YuNet coordinate mapping.
+  sidecar pair IDs/score, manual pair override + unknown-id failure, re-ID
+  through occlusion, appearance mismatch, scene-cut gallery clear, hysteresis,
+  scene-cut jump, clamped crop path, empty scene, YuNet coordinate mapping.
 - `test_softcuts.py`: bounded-run detection, isolated-spike and sustained-motion
   rejection, persistent-change gating, face-layout signatures, hard-cut
   proximity, OpenCV-absent no-op, features wiring, and a synthetic `xfade`

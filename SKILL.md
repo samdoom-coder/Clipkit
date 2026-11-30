@@ -101,6 +101,10 @@ Options:
   face, split for two separated co-visible faces, blur for ambiguous multi-face
   or no reliable face. This is the default recommendation for interviews.
 - `--layout split` — force split-screen if two eligible faces are found.
+- `--pair 7,8` — force a whole-clip split with track ids from a whole-clip
+  `reframe.json` sidecar (render once with `--no-per-shot` if needed). Use it
+  when automatic pairing picks the wrong people; it bypasses the coverage gates
+  and disables per-shot layout. Unknown ids fail.
 - `--layout blur` — keep the full frame and blur-pad the background.
 - `--reframe center|face|track` — center; static median face; or a smoothed
   per-frame crop path that follows a moving speaker.

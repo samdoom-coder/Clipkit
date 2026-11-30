@@ -21,7 +21,7 @@ from clipkit.pipeline import (
     load_transcript,
     render_candidates,
 )
-from clipkit.util import read_json
+from clipkit.util import parse_track_pair, read_json
 from clipkit.workspace import PROJECT_FILE, Workspace
 
 try:  # MCP 2.x renamed FastMCP to MCPServer; support both major versions.
@@ -257,6 +257,7 @@ def clipkit_render(
     reframe: str = "center",
     reframe_sample_fps: float = 4.0,
     min_split_duration: float = 2.0,
+    panel_pair: str | None = None,
     crop_center: float | None = None,
     style: str | None = None,
     hook_text: str | None = None,
@@ -274,6 +275,10 @@ def clipkit_render(
     reframe: center | face | track. `track` follows the dominant face with a
     smoothed crop path; `face` uses a static median face crop. crop_center
     overrides the static crop center with a source x-coordinate in pixels.
+    panel_pair is a comma-separated pair of track ids from a whole-clip
+    reframe sidecar (for example "7,8"); it forces a whole-clip split with
+    those tracks and
+    bypasses the automatic pair gates. Unknown ids fail the render.
     style may point to a caption-style JSON file.
     hook_text draws a banner at the top of every clip; hook_from_title uses each
     candidate's title instead (explicit hook_text wins when both are set).
@@ -295,6 +300,7 @@ def clipkit_render(
     caption_style = CaptionStyle()
     if style:
         caption_style = CaptionStyle.from_dict(read_json(Path(style)))
+    pair_ids = parse_track_pair(panel_pair) if panel_pair else None
     results = render_candidates(
         ws,
         selected,
@@ -304,6 +310,7 @@ def clipkit_render(
             reframe=reframe,
             reframe_sample_fps=reframe_sample_fps,
             min_split_duration=min_split_duration,
+            panel_pair=pair_ids,
             crop_center_x=crop_center,
             hook_text=hook_text,
             hook_from_title=hook_from_title,

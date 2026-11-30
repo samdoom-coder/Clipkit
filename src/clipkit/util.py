@@ -38,6 +38,22 @@ def read_json(path: Path) -> Any:
         return json.load(fh)
 
 
+def parse_track_pair(value: str) -> tuple[int, int]:
+    """Parse a comma-separated panel pair such as ``7,8``."""
+    parts = [part.strip() for part in value.split(",")]
+    if len(parts) != 2 or not all(parts):
+        raise ValueError("panel pair must be two comma-separated track ids, e.g. 7,8")
+    try:
+        left, right = (int(part) for part in parts)
+    except ValueError as exc:
+        raise ValueError("panel pair track ids must be integers, e.g. 7,8") from exc
+    if left < 0 or right < 0:
+        raise ValueError("panel pair track ids cannot be negative")
+    if left == right:
+        raise ValueError("panel pair needs two different track ids")
+    return left, right
+
+
 def atomic_write_json(path: Path, data: Any) -> None:
     """Write JSON atomically so a killed worker never leaves a half file."""
     path.parent.mkdir(parents=True, exist_ok=True)

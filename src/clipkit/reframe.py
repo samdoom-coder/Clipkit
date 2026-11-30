@@ -871,6 +871,62 @@ def _describe_missing_pair(
     return f"two faces persist together for only {stats.shared_seconds:.1f}s; single crop"
 
 
+def _split_plan(
+    left: Track,
+    right: Track,
+    pair: _PairStats,
+    *,
+    duration: float,
+    width: int,
+    height: int,
+    scene_changes: list[float] | None,
+    summaries: list[TrackSummary],
+    notes: list[str],
+) -> ReframePlan:
+    """Build the split plan shared by automatic and manual pair selection."""
+    left, right = sorted((left, right), key=lambda track: track.median_x())
+    panels = [
+        _panel_box(left.median_x(), left.median_y(), width, height),
+        _panel_box(right.median_x(), right.median_y(), width, height),
+    ]
+    panel_paths = [
+        build_crop_path(
+            left,
+            duration=duration,
+            width=width,
+            height=height,
+            out_width=1080,
+            out_height=1920,
+            scene_changes=scene_changes,
+        ),
+        build_crop_path(
+            right,
+            duration=duration,
+            width=width,
+            height=height,
+            out_width=1080,
+            out_height=1920,
+            scene_changes=scene_changes,
+        ),
+    ]
+    notes = [
+        *notes,
+        f"horizontal separation {pair.separation:.0f}px",
+        f"pair co-visible {pair.coverage:.0%} of the clip",
+        f"pair score {pair.score:.0f}",
+        "two-panel split-screen with tracked panels",
+    ]
+    return ReframePlan(
+        layout="split",
+        panel_boxes=panels,
+        panel_paths=panel_paths,
+        tracks=summaries,
+        pair_track_ids=[left.id, right.id],
+        pair_score=round(pair.score, 3),
+        notes=notes,
+    )
+
+
 def plan_reframe(
     video: Path,
     *,
@@ -882,6 +938,7 @@ def plan_reframe(
     sample_fps: float = 4.0,
     min_split_duration: float = 2.0,
     min_pair_coverage: float = MIN_PAIR_COVERAGE,
+    panel_pair: tuple[int, int] | None = None,
 ) -> ReframePlan:
     """Decide single vs split-screen and build crop paths.
 
@@ -889,6 +946,9 @@ def plan_reframe(
     share the frame for at least `min_split_duration` and for
     `min_pair_coverage` of the clip. The coverage floor is what keeps a global
     split decision from holding a stale panel across shots in cut-heavy footage.
+    ``panel_pair=(left_id, right_id)`` is an explicit override: it bypasses the
+    automatic persistence/coverage gates but still records the resulting pair
+    statistics in the sidecar. Unknown ids raise ``ValueError``.
     """
     info = media or probe_media(video)
     samples = sample_faces(
@@ -919,6 +979,48 @@ def plan_reframe(
         )
         for track in tracks
     ]
+
+    if panel_pair is not None:
+        if len(panel_pair) != 2:
+            raise ValueError("panel_pair needs exactly two track ids")
+        by_id = {track.id: track for track in tracks}
+        missing = [str(track_id) for track_id in panel_pair if track_id not in by_id]
+        if missing:
+            available = ", ".join(str(track_id) for track_id in sorted(by_id)) or "none"
+            raise ValueError(
+                f"panel pair track id(s) not found: {', '.join(missing)}; "
+                f"available track ids: {available}"
+            )
+        left = by_id[panel_pair[0]]
+        right = by_id[panel_pair[1]]
+        if left.id == right.id:
+            raise ValueError("panel_pair needs two different track ids")
+        pair = _pair_stats(
+            left,
+            right,
+            duration=duration,
+            sample_fps=sample_fps,
+            frame_width=info.width,
+        )
+        notes = [f"manual pair override; selected tracks {left.id}+{right.id}"]
+        if pair.separation < 0.18 * max(1, info.width):
+            notes.append("manual pair is below the automatic 18% separation gate")
+        if pair.coverage < min_pair_coverage:
+            notes.append(
+                f"manual pair is below the automatic {min_pair_coverage:.0%} "
+                "co-visibility gate"
+            )
+        return _split_plan(
+            left,
+            right,
+            pair,
+            duration=duration,
+            width=info.width,
+            height=info.height,
+            scene_changes=scene_changes,
+            summaries=summaries,
+            notes=notes,
+        )
 
     if not tracks:
         return ReframePlan(layout="center", notes=["no faces detected; center crop"])
@@ -956,30 +1058,6 @@ def plan_reframe(
             left, right = sorted(
                 (pair.left, pair.right), key=lambda track: track.median_x()
             )
-            panels = [
-                _panel_box(left.median_x(), left.median_y(), info.width, info.height),
-                _panel_box(right.median_x(), right.median_y(), info.width, info.height),
-            ]
-            panel_paths = [
-                build_crop_path(
-                    left,
-                    duration=duration,
-                    width=info.width,
-                    height=info.height,
-                    out_width=1080,
-                    out_height=1920,
-                    scene_changes=scene_changes,
-                ),
-                build_crop_path(
-                    right,
-                    duration=duration,
-                    width=info.width,
-                    height=info.height,
-                    out_width=1080,
-                    out_height=1920,
-                    scene_changes=scene_changes,
-                ),
-            ]
             notes = [
                 (
                     f"{len(eligible)} persistent faces; selected tracks "
@@ -993,21 +1071,15 @@ def plan_reframe(
                     f"merged {len(eligible) - len(pair_pool)} duplicate track(s) "
                     "before pair selection"
                 )
-            notes.extend(
-                [
-                    f"horizontal separation {pair.separation:.0f}px",
-                    f"pair co-visible {pair.coverage:.0%} of the clip",
-                    f"pair score {pair.score:.0f}",
-                    "two-panel split-screen with tracked panels",
-                ]
-            )
-            return ReframePlan(
-                layout="split",
-                panel_boxes=panels,
-                panel_paths=panel_paths,
-                tracks=summaries,
-                pair_track_ids=[left.id, right.id],
-                pair_score=round(pair.score, 3),
+            return _split_plan(
+                left,
+                right,
+                pair,
+                duration=duration,
+                width=info.width,
+                height=info.height,
+                scene_changes=scene_changes,
+                summaries=summaries,
                 notes=notes,
             )
         if len(pair_pool) < 2:

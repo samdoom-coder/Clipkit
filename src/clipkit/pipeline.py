@@ -520,6 +520,10 @@ def render_candidates(
     force: bool = False,
 ) -> list[ClipResult]:
     options = options or RenderOptions()
+    if options.panel_pair:
+        # A manual pair is a whole-clip split: track ids belong to one tracking
+        # pass, so per-shot layout and the automatic layout policy do not apply.
+        options = options.model_copy(update={"layout": "split", "per_shot_layout": False})
     style = style or CaptionStyle()
     transcript = load_transcript(ws)
     media = ensure_probe(ws)
@@ -590,6 +594,7 @@ def render_candidates(
                             layout=options.layout,
                             sample_fps=options.reframe_sample_fps,
                             min_split_duration=options.min_split_duration,
+                            panel_pair=options.panel_pair,
                         )
                         plan_path = ws.store(
                             f"clips/{clip_name}.reframe.json", plan.model_dump(mode="json")
@@ -611,6 +616,12 @@ def render_candidates(
                         if options.reframe == "track" and plan.crop_path:
                             crop_path = plan.crop_path
                 except Exception as exc:  # noqa: BLE001 - reframe is best-effort
+                    if options.panel_pair:
+                        raise ClipkitError(
+                            "panel pair "
+                            f"{options.panel_pair[0]},{options.panel_pair[1]} "
+                            f"could not be applied: {exc}"
+                        ) from exc
                     print(f"[render] face tracking unavailable: {exc}", file=sys.stderr)
                     render_layout = "crop" if options.layout != "blur" else "blur"
 

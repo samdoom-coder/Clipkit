@@ -14,7 +14,7 @@ a cut-heavy two-speaker film excerpt, a 16:9 crop→split→crop composite, and 
 
 ## 0.6 next-session checklist (read this first)
 
-Run `python -m pytest -q` (123 pass) and
+Run `python -m pytest -q` (132 pass) and
 `ruff check src tests evals` before changing anything. Then pick the next item
 in priority order:
 
@@ -201,13 +201,20 @@ far left; duplicate tracks of one person could win.
   the 0.5.0 fallback (blur on 16:9, crop on ultra-wide) stays, with a diagnostic
   note (separation, coverage, or duration).
 - `ReframePlan` now records `pair_track_ids` and `pair_score`.
+- Manual override (shipped after 0.6.0): `render` / `auto` accept
+  `--pair LEFT_ID,RIGHT_ID`, and the MCP `clipkit_render` tool accepts
+  `panel_pair="7,8"`. The pair is validated against a whole-clip reframe
+  sidecar's track ids, forces a whole-clip split, disables per-shot layout, and still records
+  the pair statistics plus any automatic gates it bypassed. Unknown ids fail the
+  render instead of silently falling back to a crop.
 
-**Still open:** the `--pair left,right` / MCP `panel_pair` manual override, and
-the FO588 real-video check that the pair is Raj + Vinh rather than two Vinh
-tracks.
+**Still open:** the FO588 real-video check that the auto pair is Raj + Vinh
+rather than two Vinh tracks.
 
 **Acceptance:** on the FO588 two-shot, the pair is always Raj + Vinh, never two
-Vinh tracks; the sidecar records both track IDs and the score.
+Vinh tracks; the sidecar records both track IDs and the score. A manual
+`--pair` render must use exactly those ids even when automatic coverage would
+reject them.
 
 ---
 

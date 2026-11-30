@@ -25,7 +25,7 @@ from clipkit.pipeline import (
     render_candidates,
 )
 from clipkit.skill import bundled_skill, install_skill
-from clipkit.util import read_json
+from clipkit.util import parse_track_pair, read_json
 from clipkit.workspace import PROJECT_FILE, Workspace
 
 
@@ -38,6 +38,13 @@ def _clock(seconds: float) -> str:
 
 def _print_json(data) -> None:
     print(json.dumps(data, indent=2, ensure_ascii=False, default=str))
+
+
+def _pair_arg(value: str) -> tuple[int, int]:
+    try:
+        return parse_track_pair(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
 def _workspace(args) -> Workspace:
@@ -242,6 +249,7 @@ def cmd_render(args) -> int:
         hook_from_title=args.hook_from_title,
         hooks=hooks,
         per_shot_layout=not args.no_per_shot,
+        panel_pair=args.pair,
     )
     results = render_candidates(ws, selected, options=options, style=style, force=args.force)
     if args.json:
@@ -321,6 +329,7 @@ def cmd_auto(args) -> int:
         hook_from_title=args.hook_from_title,
         hooks=hooks,
         per_shot_layout=not args.no_per_shot,
+        panel_pair=args.pair,
     )
     results = render_candidates(ws, candidates[: args.top], options=options, style=style)
     rendered = [result for result in results if not result.skipped]
@@ -533,6 +542,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--reframe-fps", type=float, default=4.0, help="face sampling rate for tracking")
     p.add_argument("--min-split", type=float, default=2.0, help="seconds two faces must persist for split-screen")
     p.add_argument(
+        "--pair",
+        type=_pair_arg,
+        metavar="LEFT_ID,RIGHT_ID",
+        help="force a whole-clip split with ids from a whole-clip reframe sidecar",
+    )
+    p.add_argument(
         "--crop-center",
         type=float,
         help="source x-coordinate for a static crop center (pixels; default frame center)",
@@ -587,6 +602,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--reframe", default="center", choices=["center", "face", "track"])
     p.add_argument("--reframe-fps", type=float, default=4.0, help="face sampling rate for tracking")
     p.add_argument("--min-split", type=float, default=2.0, help="seconds two faces must persist for split-screen")
+    p.add_argument(
+        "--pair",
+        type=_pair_arg,
+        metavar="LEFT_ID,RIGHT_ID",
+        help="force a whole-clip split with ids from a whole-clip reframe sidecar",
+    )
     p.add_argument(
         "--crop-center",
         type=float,

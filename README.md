@@ -98,6 +98,10 @@ clipkit auto interview.mp4 -w demo.clipkit --top 3
   two separated co-visible faces → split, ambiguous multi-face → blur, no
   reliable face → blur.
 - `--layout split` — force split-screen if the tracker finds two eligible faces.
+- `--pair 7,8` — force a whole-clip split with track ids from a whole-clip
+  `clips/clip_00N.reframe.json` (render once with `--no-per-shot` if needed);
+  bypasses the automatic pair gates and disables per-shot layout. Unknown ids
+  fail instead of silently cropping.
 - `--layout blur` — keep the full frame and blur-pad the background.
 - `--reframe center|face|track` — center, static median face, or a smoothed
   per-frame crop path (sendcmd). `track` follows a moving speaker.
@@ -355,6 +359,7 @@ Working v1:
 - [x] Kalman-predicted, ByteTrack-style tracking with smoothed crop paths
 - [x] auto per-shot crop/split/blur with 70% split co-visibility guard
 - [x] appearance re-ID through short occlusion; identity-aware split pairing
+- [x] manual split-pair override (`--pair` / MCP `panel_pair`)
 - [x] dynamic split panels, face-aware center crop, auditable reframe plans
 - [x] ASS karaoke captions, per-layout split placement, brand style JSON
 - [x] hook banner (`--hook-text`, `--hook-from-title`, `--hooks` per clip, styleable)
@@ -362,7 +367,7 @@ Working v1:
 - [x] 1080×1920 render with two-pass loudness normalization
 - [x] CLI + 10-tool MCP server + agent skill
 - [x] contact-sheet inspection; eval CLI + seed regression set
-- [x] 123 tests, including an ffmpeg end-to-end test
+- [x] 132 tests, including an ffmpeg end-to-end test
 - [x] GitHub Actions CI (`ruff` + `pytest`) on every push/PR
 
 0.6 validation notes: [`docs/real-video-test-0.6.md`](docs/real-video-test-0.6.md).
